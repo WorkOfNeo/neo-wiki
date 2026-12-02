@@ -5,12 +5,14 @@ import { redirect } from "next/navigation";
 import { createEntry, updateEntry, deleteEntry } from "@/lib/wiki";
 
 type Flavor = "NOTEBOOK" | "DISTILLED";
+type Format = "MARKDOWN" | "HTML";
 
 export async function createEntryAction(input: {
   title: string;
   content: string;
   tags: string[];
   flavor: Flavor;
+  format: Format;
 }) {
   const entry = await createEntry(input);
   revalidatePath("/");
@@ -23,6 +25,7 @@ export async function updateEntryAction(input: {
   content: string;
   tags: string[];
   flavor: Flavor;
+  format: Format;
 }) {
   await updateEntry(input);
   revalidatePath("/");

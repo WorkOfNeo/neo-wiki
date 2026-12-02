@@ -20,6 +20,7 @@ export default async function EntryPage({
     content: entry.content,
     tags: entry.tags,
     flavor: entry.flavor,
+    format: entry.format,
     createdAt: entry.createdAt.toISOString(),
     updatedAt: entry.updatedAt.toISOString(),
     linkedEntries: [

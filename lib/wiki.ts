@@ -1,13 +1,21 @@
 import { prisma } from "./db";
 import { embed, toVectorLiteral } from "./embeddings";
+import { plainTextOf, type EntryFormat } from "./html-text";
 
 export type Flavor = "NOTEBOOK" | "DISTILLED";
+export type { EntryFormat };
+
+/** What gets embedded: the title and the readable words (HTML entries lose their tags). */
+function embeddingText(title: string, format: EntryFormat, content: string) {
+  return `${title}\n\n${plainTextOf(format, content)}`;
+}
 
 export interface WriteInput {
   title: string;
   content: string;
   tags: string[];
   flavor?: Flavor;
+  format?: EntryFormat;
 }
 
 export interface UpdateInput {
@@ -16,6 +24,7 @@ export interface UpdateInput {
   content?: string;
   tags?: string[];
   flavor?: Flavor;
+  format?: EntryFormat;
 }
 
 export interface SearchResult {
@@ -24,19 +33,22 @@ export interface SearchResult {
   content: string;
   tags: string[];
   flavor: Flavor;
+  format: EntryFormat;
   similarity: number;
   updatedAt: Date;
 }
 
-/** Create a new entry. Embeds title + content together. */
+/** Create a new entry. Embeds title + readable content together. */
 export async function createEntry(input: WriteInput) {
-  const vector = await embed(`${input.title}\n\n${input.content}`);
+  const format = input.format ?? "MARKDOWN";
+  const vector = await embed(embeddingText(input.title, format, input.content));
   const created = await prisma.entry.create({
     data: {
       title: input.title,
       content: input.content,
       tags: input.tags,
       flavor: input.flavor ?? "NOTEBOOK",
+      format,
     },
   });
   await prisma.$executeRawUnsafe(
@@ -59,13 +71,15 @@ export async function updateEntry(input: UpdateInput) {
       content: input.content ?? existing.content,
       tags: input.tags ?? existing.tags,
       flavor: input.flavor ?? existing.flavor,
+      format: input.format ?? existing.format,
     },
   });
 
   const titleChanged = input.title && input.title !== existing.title;
   const contentChanged = input.content && input.content !== existing.content;
-  if (titleChanged || contentChanged) {
-    const vector = await embed(`${updated.title}\n\n${updated.content}`);
+  const formatChanged = updated.format !== existing.format;
+  if (titleChanged || contentChanged || formatChanged) {
+    const vector = await embed(embeddingText(updated.title, updated.format, updated.content));
     await prisma.$executeRawUnsafe(
       `UPDATE "Entry" SET embedding = $1::vector WHERE id = $2`,
       toVectorLiteral(vector),
@@ -104,7 +118,7 @@ export async function searchEntries(opts: {
 
   if (!opts.query) {
     const rows = await prisma.$queryRawUnsafe<SearchResult[]>(
-      `SELECT id, title, content, tags, flavor, "updatedAt", 0::float as similarity
+      `SELECT id, title, content, tags, flavor, format, "updatedAt", 0::float as similarity
        FROM "Entry"
        WHERE 1=1 ${tagFilter}
        ORDER BY "updatedAt" DESC
@@ -115,7 +129,7 @@ export async function searchEntries(opts: {
 
   const vector = await embed(opts.query);
   const rows = await prisma.$queryRawUnsafe<SearchResult[]>(
-    `SELECT id, title, content, tags, flavor, "updatedAt",
+    `SELECT id, title, content, tags, flavor, format, "updatedAt",
             1 - (embedding <=> $1::vector) as similarity
      FROM "Entry"
      WHERE embedding IS NOT NULL ${tagFilter}

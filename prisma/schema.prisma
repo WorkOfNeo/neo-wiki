@@ -13,6 +13,8 @@ model Entry {
   id        String   @id @default(cuid())
   title     String
   content   String
+  // MARKDOWN renders as Markdown; HTML is a whole page (inline <style>, <svg>) shown in a sealed frame.
+  format    EntryFormat @default(MARKDOWN)
   flavor    Flavor   @default(NOTEBOOK)
   tags      String[]
 
@@ -45,4 +47,9 @@ model Link {
 enum Flavor {
   NOTEBOOK
   DISTILLED
+}
+
+enum EntryFormat {
+  MARKDOWN
+  HTML
 }

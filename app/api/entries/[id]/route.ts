@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { deleteEntry, getEntry, updateEntry } from "@/lib/wiki";
 import { checkAuth } from "@/lib/auth";
+import { resolveFormat } from "@/lib/html-text";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -19,6 +20,7 @@ const updateSchema = z.object({
   content: z.string().min(1).optional(),
   tags: z.array(z.string()).min(1).optional(),
   flavor: z.enum(["NOTEBOOK", "DISTILLED"]).optional(),
+  format: z.enum(["markdown", "html"]).optional(),
 });
 
 export async function PATCH(req: Request, ctx: Ctx) {
@@ -33,7 +35,11 @@ export async function PATCH(req: Request, ctx: Ctx) {
   }
 
   try {
-    const entry = await updateEntry({ id, ...parsed.data });
+    const entry = await updateEntry({
+      id,
+      ...parsed.data,
+      format: resolveFormat(parsed.data.format, parsed.data.content, "update"),
+    });
     return Response.json(entry);
   } catch (err) {
     return Response.json(

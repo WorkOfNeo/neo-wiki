@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { MarkdownView } from "./MarkdownView";
+import { HtmlFrame } from "./HtmlFrame";
 import { TagPill } from "./TagPill";
 import { EntryEditor, EntryDraft } from "./EntryEditor";
 import { updateEntryAction, deleteEntryAction } from "@/app/actions";
@@ -20,6 +21,7 @@ export interface EntryFull {
   content: string;
   tags: string[];
   flavor: "NOTEBOOK" | "DISTILLED";
+  format: "MARKDOWN" | "HTML";
   createdAt: string;
   updatedAt: string;
   linkedEntries: LinkedEntry[];
@@ -45,9 +47,10 @@ export function EntryDetail({ entry }: { entry: EntryFull }) {
 
   const created = new Date(entry.createdAt);
   const updated = new Date(entry.updatedAt);
+  const isHtml = entry.format === "HTML";
 
   return (
-    <article className="max-w-3xl">
+    <article className={isHtml ? "max-w-6xl" : "max-w-3xl"}>
       <div className="flex items-start justify-between gap-4 mb-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{entry.title}</h1>
@@ -61,6 +64,15 @@ export function EntryDetail({ entry }: { entry: EntryFull }) {
             >
               {entry.flavor}
             </span>
+            {isHtml && (
+              <span
+                className="inline-block px-1.5 py-0.5 rounded border text-[var(--muted)]"
+                style={{ borderColor: "var(--border)" }}
+                title="A whole HTML page, shown in a sealed frame"
+              >
+                HTML
+              </span>
+            )}
             <span>·</span>
             <span title={created.toISOString()}>
               created {created.toLocaleDateString()}
@@ -95,7 +107,11 @@ export function EntryDetail({ entry }: { entry: EntryFull }) {
         </div>
       )}
 
-      <MarkdownView content={entry.content} />
+      {isHtml ? (
+        <HtmlFrame html={entry.content} title={entry.title} />
+      ) : (
+        <MarkdownView content={entry.content} />
+      )}
 
       {entry.linkedEntries.length > 0 && (
         <section className="mt-10 pt-6 border-t border-[var(--border)]">

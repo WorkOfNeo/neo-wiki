@@ -50,6 +50,10 @@ openssl rand -hex 32
 
 Tools: `wiki_search`, `wiki_get`, `wiki_write`, `wiki_update`, `wiki_list_recent`. JSON-RPC over HTTP, stateless, returns JSON (no SSE).
 
+`wiki_write` / `wiki_update` take `format: "markdown" | "html"`. An HTML entry is a whole page (inline `<style>`, `<svg>`); the UI shows it in a sealed iframe (`srcDoc`, sandbox without `allow-scripts`, height fitted to the page). Search embeds its text with the tags stripped. Omitted format is guessed from the content.
+
+Migrations run on deploy: `npm start` is `prisma migrate deploy && next start` (the Postgres service has no public proxy).
+
 ### REST
 
 | Method | Path                  | Auth     |
